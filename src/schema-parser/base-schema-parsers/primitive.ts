@@ -82,7 +82,9 @@ export class PrimitiveSchemaParser extends MonoSchemaParser {
       content:
         type === this.config.Ts.Keyword.Null
           ? type
-          : contentType || this.schemaUtils.getSchemaType(this.schema),
+          : contentType
+            ? this.schemaUtils.safeAddNullToType(this.schema, contentType)
+            : this.schemaUtils.getSchemaType(this.schema),
     };
   }
 }

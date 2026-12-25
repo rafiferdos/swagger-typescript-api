@@ -1,10 +1,33 @@
 import { compact, uniq } from "es-toolkit";
 import { camelCase, get } from "es-toolkit/compat";
+import * as ts from "typescript";
 import type { CodeGenConfig } from "../configuration.js";
 import { SCHEMA_TYPES } from "../constants.js";
 import type { SchemaComponentsMap } from "../schema-components-map.js";
 import type { TypeNameFormatter } from "../type-name-formatter.js";
 import { pascalCase } from "../util/pascal-case.js";
+
+/** True for `string[] | null`, but not for `(string | null)[]`. */
+function isUnionWithNull(type: string) {
+  const [statement] = ts.createSourceFile(
+    "type.ts",
+    `type T = ${type}`,
+    ts.ScriptTarget.Latest,
+  ).statements;
+
+  const visit = (node: ts.TypeNode): boolean => {
+    if (ts.isParenthesizedTypeNode(node)) return visit(node.type);
+    if (ts.isUnionTypeNode(node)) return node.types.some(visit);
+    return (
+      ts.isLiteralTypeNode(node) &&
+      node.literal.kind === ts.SyntaxKind.NullKeyword
+    );
+  };
+
+  return (
+    !!statement && ts.isTypeAliasDeclaration(statement) && visit(statement.type)
+  );
+}
 
 export class SchemaUtils {
   constructor(
@@ -169,7 +192,12 @@ export class SchemaUtils {
       }
     }
 
-    return !!(nullable || get(schema, "x-nullable") || type === nullKeyword);
+    return !!(
+      nullable ||
+      get(schema, "x-nullable") ||
+      type === nullKeyword ||
+      (Array.isArray(type) && type.includes(nullKeyword))
+    );
   };
 
   isNullMissingInType = (schema, type) => {
@@ -177,13 +205,7 @@ export class SchemaUtils {
       return false;
     }
 
-    const nullKeyword = this.config.Ts.Keyword.Null;
-    const lastLine = type.trimEnd().split("\n").pop() ?? type;
-
-    return (
-      !lastLine.includes(` ${nullKeyword}`) &&
-      !lastLine.includes(`${nullKeyword} `)
-    );
+    return !isUnionWithNull(type);
   };
 
   safeAddNullToType = (schema, type) => {

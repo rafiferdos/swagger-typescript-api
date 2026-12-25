@@ -15,6 +15,7 @@ export class ObjectSchemaParser extends MonoSchemaParser {
       type: SCHEMA_TYPES.OBJECT,
       typeIdentifier: this.config.Ts.Keyword.Interface,
       name: this.typeName,
+      nullable: this.schemaUtils.isNullable(this.schema),
       description: this.schemaFormatters.formatDescription(
         this.schema.description,
       ),
