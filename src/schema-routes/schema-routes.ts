@@ -43,10 +43,8 @@ const CONTENT_KIND = {
   TEXT: "TEXT",
 };
 
-function resolveBodyArgumentName(
-  resolver: SpecificArgNameResolver,
-  name: string,
-) {
+/** The identifier that `name` stands for, or null if no argument can have it. */
+function getArgumentIdentifier(name: string) {
   const scanner = ts.createScanner(
     ts.ScriptTarget.Latest,
     false,
@@ -64,6 +62,24 @@ function resolveBodyArgumentName(
     identifier !== "eval" &&
     identifier !== "arguments"
   ) {
+    return identifier;
+  }
+  return null;
+}
+
+function getPathArgumentName(name: string) {
+  const argumentName = camelCase(name);
+  return getArgumentIdentifier(argumentName) === null
+    ? camelCase(`param ${name}`)
+    : argumentName;
+}
+
+function resolveBodyArgumentName(
+  resolver: SpecificArgNameResolver,
+  name: string,
+) {
+  const identifier = getArgumentIdentifier(name);
+  if (identifier !== null) {
     const resolved = resolver.resolve([identifier, ...RESERVED_BODY_ARG_NAMES]);
     return resolved === identifier ? name : resolved;
   }
@@ -251,7 +267,7 @@ export class SchemaRoutes {
 
       pathParams.push({
         $match: match,
-        name: camelCase(paramName),
+        name: getPathArgumentName(paramName),
         required: true,
         type: "string",
         description: "",
@@ -389,7 +405,7 @@ export class SchemaRoutes {
       if (routeParam.in === "path") {
         if (!routeParam.name) continue;
 
-        routeParam.name = camelCase(routeParam.name);
+        routeParam.name = getPathArgumentName(routeParam.name);
       }
 
       routeParams[routeParam.in].push(routeParam);
