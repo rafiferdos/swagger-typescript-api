@@ -479,7 +479,7 @@ export class SchemaRoutes {
     (this.config.defaultResponseAsSuccess && status === "default") ||
     (+status >= this.config.successResponseStatusRange[0] &&
       +status <= this.config.successResponseStatusRange[1]) ||
-    status === "2xx";
+    String(status).toUpperCase() === "2XX";
 
   getSchemaFromRequestType = (requestInfo) => {
     const content = get(requestInfo, "content");
