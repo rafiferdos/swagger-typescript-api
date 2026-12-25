@@ -139,7 +139,9 @@ export class DiscriminatorSchemaParser extends MonoSchemaParser {
 
     for (const [mappingKey, schema] of mappingEntries) {
       const mappingSchema =
-        typeof schema === "string" ? { $ref: schema } : schema;
+        typeof schema === "string"
+          ? { $ref: this.getMappingRef(schema) }
+          : schema;
 
       this.mutateMappingDependentSchema({
         discPropertyName: discriminator.propertyName,
@@ -159,6 +161,16 @@ export class DiscriminatorSchemaParser extends MonoSchemaParser {
     return {
       content,
     };
+  };
+
+  /** A mapping value is a reference or just the name of a schema. */
+  getMappingRef = (value: string) => {
+    const ref = this.schemaComponentsMap.createRef([
+      "components",
+      "schemas",
+      value,
+    ]);
+    return this.schemaComponentsMap.get(ref) ? ref : value;
   };
 
   createMappingPropertySchemaEnumKeys = ({
